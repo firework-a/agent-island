@@ -1,0 +1,49 @@
+{
+  "name": "agent-island",
+  "version": "0.1.0",
+  "description": "显示 AI 正在做什么的桌面状态气泡组件：零运行时依赖、TypeScript、弹簧形变与动态贝塞尔轮廓。",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "agent",
+    "overlay",
+    "status-bar",
+    "dynamic-island",
+    "ui"
+  ],
+  "main": "./dist/agent-island.umd.cjs",
+  "module": "./dist/agent-island.js",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/agent-island.js",
+      "require": "./dist/agent-island.umd.cjs"
+    },
+    "./style.css": "./dist/agent-island.css"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && tsc -p tsconfig.build.json",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "check": "npm run typecheck && npm run lint && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

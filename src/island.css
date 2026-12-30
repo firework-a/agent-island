@@ -1,0 +1,245 @@
+/* Agent Island 组件样式：全部 .di- 前缀，不与宿主页面冲突
+ * 两套配色：默认暗色（深色气泡 + 浅色内容），[data-theme="light"] 为纸面气泡 + 墨色内容
+ * 不描边、不发光、无投影；没有任何 CSS 循环动画，加载中的起伏由 JS 轮廓按 reduced-motion 开关驱动
+ */
+
+.di-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  --di-font: "SF Pro Display", "SF Pro Text", -apple-system, "Segoe UI Variable Display", "Segoe UI", "PingFang SC", "Microsoft YaHei UI", system-ui, sans-serif;
+  --di-mono: "SF Mono", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+  /* 暗色（默认） */
+  --di-fg: #f3efe6;
+  --di-mute: rgba(243, 239, 230, .62);
+  --di-line: rgba(243, 239, 230, .14);
+  --di-wash: rgba(243, 239, 230, .08);
+  --di-inverse: #f3efe6;
+  --di-on-inverse: #161513;
+  --di-danger: #c25a45;
+  --di-fill: #0b0a09;
+  font-family: var(--di-font);
+  color: var(--di-fg);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.di-root[data-theme="light"] {
+  --di-fg: #161513;
+  --di-mute: #6d675d;
+  --di-line: rgba(22, 21, 19, .12);
+  --di-wash: rgba(22, 21, 19, .06);
+  --di-inverse: #161513;
+  --di-on-inverse: #f3efe6;
+  --di-danger: #a64b3c;
+  --di-fill: #f3efe6;
+}
+.di-root * { box-sizing: border-box; }
+
+.di-p-fill { fill: var(--di-fill); }
+
+.di-anchor {
+  position: absolute;
+  left: 50%;
+  top: 16px;
+  z-index: 2;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+}
+
+/* ───────── 气泡本体 ───────── */
+.di-island {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  color: var(--di-fg);
+  pointer-events: auto;
+  cursor: default;
+  transform-origin: 50% 0;
+  will-change: transform, width, height;
+  outline: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* 轮廓：每帧由 JS 写入圆角矩形路径，填充与内容裁切跟随形变；只有键盘聚焦时才显出内描边 */
+.di-shape {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.di-p-ring {
+  fill: none;
+  stroke: none;
+  stroke-width: 1.5;
+}
+.di-island:focus-visible .di-p-ring { stroke: var(--di-fg); }
+
+/* 内容裁切跟随同一条路径，文字不会溢出轮廓 */
+.di-clip { position: absolute; inset: 0; overflow: hidden; }
+
+.di-root [hidden] { display: none !important; }
+.di-layer { position: absolute; inset: 0; pointer-events: none; }
+/* 空闲、长条（进行中 / 结算共用）与展开面板共用同一个存在权重 --a / --e，任意时刻透明度和恒为 1 */
+.di-idle { display: grid; place-items: center; opacity: calc((1 - var(--a, 0)) * (1 - var(--e, 0))); }
+.di-compact-layer { opacity: calc(var(--a, 0) * (1 - var(--e, 0))); }
+
+.di-idle-mark { display: block; width: 16px; height: 16px; color: var(--di-fg); }
+.di-idle-mark svg { width: 100%; height: 100%; display: block; }
+
+/* ───────── 紧凑态：图标 + 标题 + 活动指示 ───────── */
+.di-compact {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.di-c-in {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 100%;
+  width: 100%;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+/* 标题占满剩余宽度，超出省略；长条宽度固定，不随标题变宽变窄 */
+.di-c-in .di-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-0.06em);
+}
+
+/* ───────── 展开态：标题 / 说明 / 用时 + 动作按钮 ───────── */
+.di-expanded {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  pointer-events: none;
+  opacity: var(--e, 0);
+}
+.di-root.di-open .di-expanded { pointer-events: auto; }
+
+.di-x {
+  flex: none;
+  width: var(--xw, 360px);
+  padding: 13px 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.di-xhead { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.di-xtext { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.di-xtitle {
+  font-size: 14.5px;
+  font-weight: 620;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  color: var(--di-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-0.05em);
+}
+.di-xdetail {
+  font-style: normal;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--di-mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-0.04em);
+}
+.di-xmeta {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex: none;
+  font: 500 12px/1 var(--di-mono);
+  color: var(--di-mute);
+  font-variant-numeric: tabular-nums;
+}
+.di-elapsed { font: inherit; transform: translateY(0.075em); }
+.di-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.di-btn {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, var(--di-fg) 18%, transparent);
+  cursor: pointer;
+  height: 32px;
+  padding: 0 15px;
+  border-radius: 16px;
+  font: 560 12.5px/1 var(--di-font);
+  color: var(--di-fg);
+  background: transparent;
+  transition: transform .12s ease;
+}
+.di-btn:active { transform: scale(.96); }
+.di-btn:focus-visible { outline: 2px solid var(--di-fg); outline-offset: 2px; }
+.di-btn-primary { background: var(--di-inverse); border-color: var(--di-inverse); color: var(--di-on-inverse); }
+.di-btn-danger { background: var(--di-danger); border-color: var(--di-danger); color: #f7f3ea; }
+.di-btn-danger:focus-visible { outline-color: var(--di-fg); }
+
+/* ───────── 通用片段 ───────── */
+.di-ico { flex: none; display: grid; place-items: center; color: var(--di-fg); }
+.di-ico > svg { width: 16px; height: 16px; display: block; }
+.di-ico-lg > svg { width: 20px; height: 20px; }
+
+.di-title {
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1.25;
+  letter-spacing: .01em;
+  color: var(--di-fg);
+  min-width: 0;
+}
+.di-more {
+  font: 600 10.5px/1 var(--di-mono);
+  color: var(--di-fg);
+  background: var(--di-wash);
+  padding: 3px 5px;
+  border-radius: 6px;
+  flex: none;
+  transform: translateY(0.05em);
+}
+/* 尾部槽位固定宽度：计时默认显示，等待/进度指示出现时占用同一位置 */
+.di-trail {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: none;
+  width: 42px;
+}
+.di-c-time {
+  font: 500 11.5px/1 var(--di-mono);
+  color: var(--di-mute);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  transform: translateY(0.08em);
+}
+
+/* 等待确认圆点 */
+.di-wait-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--di-fg); flex: none; }
+
+/* 迷你进度环：数值走 --p，不重建 DOM */
+.di-mini-ring {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 50%;
+  background: conic-gradient(var(--di-fg) calc(var(--p, 0) * 1turn), var(--di-line) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.6px), #000 calc(100% - 2.2px));
+}

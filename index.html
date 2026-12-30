@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Agent Island · 桌面 Agent 状态气泡</title>
+<meta name="description" content="Agent Island：显示 AI 正在做什么的桌面状态气泡组件。操作类型由使用者定义，状态切换由弹簧形变驱动。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2.5C12.6 8.2 15.8 11.4 21.5 12C15.8 12.6 12.6 15.8 12 21.5C11.4 15.8 8.2 12.6 2.5 12C8.2 11.4 11.4 8.2 12 2.5Z' fill='%23e9e7e2'/%3E%3C/svg%3E" />
+</head>
+<body>
+<header class="top">
+  <h1>Agent Island</h1>
+  <p>桌面 Agent 状态气泡 · TypeScript · 零运行时依赖</p>
+</header>
+
+<main class="page">
+  <aside class="stage" aria-label="接管控制">
+    <div class="stage-head">
+      <span class="stage-title">接管演示</span>
+      <span class="stage-state" id="islandState">idle</span>
+    </div>
+    <div class="modes">
+      <button class="btn btn-primary" id="runBtn" type="button"><span id="runTxt">让 AI 接管桌面</span></button>
+      <button class="btn" id="customBtn" type="button">自定义动作</button>
+      <button class="btn btn-quiet" id="stopBtn" type="button">停止</button>
+      <button class="btn btn-quiet" id="themeBtn" type="button" aria-pressed="false">亮色气泡</button>
+    </div>
+    <div class="readout">
+      <div>当前动作 <b id="curKind">—</b></div>
+      <div>形态 <b id="curPhase">idle</b></div>
+      <div>尺寸 <b id="curSize">40 × 40</b></div>
+      <div>队列 <b id="curQueue">0</b></div>
+    </div>
+  </aside>
+
+  <div class="col">
+    <section>
+      <h2>AI 正在做什么</h2>
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <section>
+      <h2>接入</h2>
+      <pre class="code"><code><span class="c">// 样式随包引入（ESM 构建自动带出 agent-island.css）</span>
+<span class="k">import</span> { createApp, icons } <span class="k">from</span> <span class="s">"agent-island"</span>;
+
+<span class="c">// 操作类型由你决定，核心不认识它</span>
+<span class="k">const</span> island = <span class="f">createApp</span>().island;
+
+island.<span class="f">kind</span>(<span class="s">"deploy"</span>, { icon: icons.bolt });
+
+<span class="k">const</span> task = island.<span class="f">start</span>({
+  kind: <span class="s">"deploy"</span>, title: <span class="s">"部署到生产环境"</span>, detail: <span class="s">"3 个服务 · 滚动发布"</span>,
+  actions: [{ label: <span class="s">"查看日志"</span>, onSelect: () =&gt; {} }],
+});
+task.<span class="f">setProgress</span>(<span class="n">0.6</span>);   <span class="c">// 只写 CSS 变量，不重建 DOM</span>
+task.<span class="f">end</span>({ title: <span class="s">"部署完成"</span> });</code></pre>
+    </section>
+
+    <section>
+      <h2>设计</h2>
+      <p class="note">
+        组件核心不认识任何操作类型：<code>kind(name, { icon })</code> 只给图标，<code>kind('*', …)</code> 做全局兜底；状态名同样开放，<code>state(name, def)</code> 定义文案、图标、是否固定展开、是否显示等待圆点、是否终态与形状情绪，<code>running</code> / <code>waiting</code> / <code>success</code> / <code>error</code> 只是内建默认，<code>state('*', …)</code> 兜底未注册状态。
+        悬浮在屏幕上方的是一个气泡：空闲时是一枚圆气泡（悬停也会展开成「空闲中」面板），任务开始时向两侧摊成长条气泡，鼠标悬停或固定展开状态时向下展开成一小块状态面板，移开才收起；悬停期间任务怎么切换都保持展开，不会突然缩小。
+        面板里只有图标、标题、一句说明、用时和动作按钮，不再堆别的。语义状态是 <code>idle</code> 或当前任务 / 结算的状态名，与显示形态（idle / compact / expanded / settled）正交，悬停或自动展开时任何状态都能打开面板。
+      </p>
+      <p class="note">
+        轮廓由每帧用 20 段三次贝塞尔闭合曲线重算的「液态贝塞尔」：法向位移取边界上低阶傅里叶模态的叠加，每个模态是一个带黏性阻尼的谐振子，频率比取自 Rayleigh 二维液滴色散关系 <code>ω_n ∝ √(n(n²−1))</code>，阻尼按 Lamb 的 <code>(n−1)(2n+1)</code> 缩放，低阶慢而大、高阶快而小，振幅克制、只轻微起伏；每条边 4 段、节点处切线沿边保持 C1 连续，节点沿边位置与控制柄张力另做小幅随机游走打破对称，弯角控制柄取自同一模态场；宽、高、圆角与情绪各走一条弹簧（情绪与加载权重用临界阻尼，不冲过头），空闲展开与进行中轻微外鼓，等待确认与失败向内收腰，加载中由轮廓自身的随机起伏表达，没有三点动画。
+        默认暗色气泡，也可切到亮色的纸面气泡，两套都只有一种主色，没有描边、投影和发光；没有待机呼吸；紧凑长条与结算条宽度固定为 <code>224px</code>，标题超长单行省略，步骤切换不会忽宽忽窄；尾部固定槽位默认显示计时，等待/进度指示出现时让出位置，完成后在同一个槽位改显「完成」/「失败」；文字按字体度量做了光学垂直校正；未聚焦不生成描边路径、值没变不重复写样式、随机目标不每帧生成，宽度固定也省掉了文字测量；开了 reduced-motion 时形变仍然丝滑，只关掉挤压和动态轮廓。
+      </p>
+      <p class="note">
+        状态组合走 Cordis 式的时空可组合：<code>Context</code> 作用域沿原型链提供 <code>island</code> 服务，
+        <code>effect</code> 绑定生命周期自动回收；插件写 <code>inject: ['island']</code> 可先挂载，服务就绪后再执行。
+        内容节点一次建好、之后只改文字，状态切换不重建 DOM、不闪；内容尺寸交给 <code>ResizeObserver</code>，渲染路径不读布局；进度更新只改 CSS 变量。
+      </p>
+      <p class="note">
+        页面里的任务只是示例插件；把 <code>src/agent-plugin.ts</code> 换成你的 Agent 事件源即可。
+      </p>
+    </section>
+  </div>
+</main>
+
+<script type="module" src="/src/demo.ts"></script>
+</body>
+</html>
